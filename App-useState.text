@@ -1,0 +1,107 @@
+import {useState, useEffect} from 'react'
+import ProductList from './components/ProductList'
+//* Remember to start db.json @json-server --watch src/data/db.json --port 3000
+
+const App = () => {
+  const [products, setProducts] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError]= useState(null)
+
+  // Begin with the UseEffect function: useEffect().
+  // Within the call operator, we place the function or functions we want to execute
+  // So the pattern is useEffect( () => { }, [] ) (this is outside function). 
+  // Since we want to use async (cannot make the inside function asynchronous), we will place an async function inside the anonymous function
+  // Below we fetch data from a JSON server (db.JSON) that we created, prepopulated with products, and runs on localhost:3000
+  // We create fetchProducts function to asynchronously fetch the data from db.JSON (JavaScript Object Notation).
+  // We use a Try, Catch, Finally format.  
+  // Try uses await to fetch the data which we store in the const res.
+  // We check res.Ok. If OK, we set data to await res.json() else we throw an error  [see comment below for more detail]
+  // Catch catches the error and calls setError() with the argument error.message
+  // finally call setLoading() with the argument false.
+  // we call fetchProducts() in the last line of the function.
+  // In this pattern, the outer function is the useEffect callback, which remains synchronous. 
+  // The inner function, fetchProducts, is async and handles the asynchronous operation. 
+  // This satisfies the requirements of useEffect while allowing you to use async/await for cleaner asynchronous code.
+
+useEffect(
+  ()=> {
+
+    const fetchProducts = async () => {
+      try {
+        const res = await fetch('api/products')//This is a proxy for http://localhost:3000/products.  See Vite.config.js file.
+        if (!res.ok ) throw new Error('Failed to fetch products')
+        const data = await res.json()
+        console.log(data)
+        setProducts(data)
+      }
+      catch (err) {
+        setError(err.message)
+      }
+      finally {
+        setLoading(false)
+      }
+    }
+
+  fetchProducts()
+
+}, [])
+
+
+  // useEffect(
+  //   () => { //anonymous
+  //     const fetchProducts = async () => {
+  //         try {
+  //           const res = await fetch('api/products')
+  //           if (!res.ok) throw new Error('Failed to fetch products')
+  //           const data = await res.json()
+  //           console.log(data);
+  //           setProducts(data)
+  //         } catch (error) {
+  //             setError(error.message)
+  //         }
+  //         finally {
+  //           setLoading(false)
+  //         }
+  //       }
+  //     fetchProducts() //called from the outside of fetchProducts but inside the anonymous callback function of the useEffect
+  //     }, [])
+
+  return ( 
+    <>
+      <div className='min-h-screen bg-gray-100 p-6'>
+        <h1 className='text-3xl font-bold mb-6'>🛒 Product Catalog</h1>
+
+        {loading && <p>Loading...</p>}
+        {error && <div className='error'>❌ {error}</div>}  
+
+        <ProductList products={products} />
+      </div>
+    </>
+
+  );
+}
+ 
+export default App;
+
+/*
+When executing const res = await fetch('http://localhost:3000/products'), 
+the res variable holds a Response object. This object is a representation of the entire HTTP response, 
+including headers, status code, and the raw body of the response, 
+but the body itself is in a ReadableStream format. 
+
+*It is not yet in a directly usable JavaScript data structure like an array or object.
+
+*The subsequent step, const data = await res.json(), is necessary because:
+Parsing the Response Body: The fetch API returns the response body as a stream of bytes. 
+To work with this data in JavaScript, it needs to be parsed into a specific format. 
+The json() method is a convenient way to parse the response body when the server is expected to 
+send data in JSON format.
+
+Asynchronous Operation: Parsing the response body, especially if it's large, can take time. 
+The json() method returns a Promise, allowing this parsing to happen asynchronously without blocking 
+the main thread. The await keyword ensures that the execution pauses until the JSON parsing is 
+complete and the resulting JavaScript object is assigned to data.
+
+In essence, res is the raw HTTP response, and res.json() transforms the raw, streamed body content into 
+a usable JavaScript object or array, assuming the content is valid JSON.
+*/
